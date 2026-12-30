@@ -2,18 +2,14 @@
 // @name         B站首页 UP 主拉黑助手
 // @name:en      Bilibili Home Uploader Blocker
 // @namespace    local.bilibili-home-blocker
-// @version      1.1.0
-// @description  在 B 站首页推荐视频卡片上添加「拉黑」按钮：调用 B 站官方接口拉黑 UP 主，并在本地列表中查看记录、解除拉黑。
-// @description:en  Add a block button to uploader rows on the Bilibili homepage. Blocks and unblocks uploaders through Bilibili's official API, with a local list of blocked uploaders.
+// @version      1.2.0
+// @description  在 B 站首页推荐视频卡片上添加「拉黑」按钮：调用 B 站官方接口拉黑 UP 主；解除拉黑请前往 B 站官方黑名单。
+// @description:en  Add a block button to uploader rows on the Bilibili homepage. Blocks uploaders through Bilibili's official API; unblocking is left to Bilibili's official blacklist page.
 // @author       eft
 // @match        https://www.bilibili.com/*
 // @match        https://bilibili.com/*
 // @run-at       document-idle
 // @noframes
-// @grant        GM_getValue
-// @grant        GM_setValue
-// @grant        GM_registerMenuCommand
-// @grant        GM_addValueChangeListener
 // @grant        GM_addStyle
 // @license      MIT
 // ==/UserScript==
@@ -31,11 +27,8 @@
   }
 
   const APP = 'bbk';
-  const STORAGE_KEY = 'bbk_blocked_v1';
   const API_MODIFY = 'https://api.bilibili.com/x/relation/modify';
-  const OFFICIAL_BLACKLIST = 'https://account.bilibili.com/account/blacklist';
   const ACT_BLOCK = '5';
-  const ACT_UNBLOCK = '6';
   const CARD_SELECTOR = '.feed-card';
   const FOCUSABLE_SELECTOR = [
     'a[href]',
@@ -66,10 +59,6 @@
   const ICONS = {
     slash:
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/></svg>',
-    unlock:
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8.5 10.5V7a3.5 3.5 0 0 1 6.6-1.6"/><circle cx="12" cy="15.5" r="1.2" fill="currentColor" stroke="none"/></svg>',
-    list:
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1.2" fill="currentColor" stroke="none"/></svg>',
   };
 
   // ==================== 样式 ====================
@@ -164,83 +153,7 @@ html.bili_dark .bbk-block-btn--blocked {
   background: transparent;
   border-color: var(--bbk-line);
   color: var(--bbk-muted);
-}
-.bbk-block-btn--blocked:hover,
-.bbk-block-btn--blocked:focus-visible,
-html.bili_dark .bbk-block-btn--blocked:hover,
-html.bili_dark .bbk-block-btn--blocked:focus-visible {
-  background: var(--bbk-soft);
-  border-color: var(--bbk-accent);
-  color: var(--bbk-accent-strong);
-  outline: none;
-}
-html.bili_dark .bbk-block-btn--blocked:hover,
-html.bili_dark .bbk-block-btn--blocked:focus-visible {
-  color: #ff8fb4;
-}
-
-/* 左下角管理入口 */
-.bbk-fab {
-  position: fixed;
-  left: 20px;
-  bottom: 20px;
-  z-index: 2147482000;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 38px;
-  padding: 0 12px 0 11px;
-  border: 1px solid var(--bbk-line);
-  border-radius: 19px;
-  background: var(--bbk-bg);
-  color: var(--bbk-text);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
-  font-family: ${FONT_FAMILY};
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
-}
-.bbk-fab:hover {
-  border-color: var(--bbk-accent);
-  color: var(--bbk-accent-strong);
-  transform: translateY(-1px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
-}
-.bbk-fab:focus-visible {
-  outline: 2px solid var(--bbk-accent);
-  outline-offset: 2px;
-}
-.bbk-fab__icon {
-  display: inline-flex;
-  width: 16px;
-  height: 16px;
-  flex: 0 0 auto;
-}
-.bbk-fab__icon svg {
-  width: 100%;
-  height: 100%;
-}
-.bbk-fab__count {
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
-  border-radius: 10px;
-  background: var(--bbk-accent);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1;
-}
-.bbk-fab__count[data-zero="true"] {
-  background: var(--bbk-muted);
+  cursor: default;
 }
 
 /* 弹窗 */
@@ -462,107 +375,6 @@ html.bili_dark .bbk-form-error {
 .bbk-btn--accent:hover:not(:disabled) {
   background: var(--bbk-accent-strong);
 }
-.bbk-btn--sm {
-  height: 30px;
-  padding: 0 12px;
-  border-radius: 7px;
-  font-size: 12px;
-}
-
-/* 拉黑管理 */
-.bbk-manage__badge {
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  height: 22px;
-  padding: 0 7px;
-  border-radius: 11px;
-  background: var(--bbk-danger-soft);
-  color: var(--bbk-accent-strong);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1;
-}
-.bbk-manage__tip {
-  margin: 0 0 12px;
-  color: var(--bbk-sub);
-  font-size: 12.5px;
-  line-height: 1.65;
-}
-.bbk-manage__list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: min(360px, 48vh);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-right: 2px;
-}
-.bbk-manage__empty {
-  padding: 28px 12px;
-  border: 1px dashed var(--bbk-line);
-  border-radius: 10px;
-  color: var(--bbk-muted);
-  font-size: 13px;
-  text-align: center;
-}
-.bbk-manage__item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--bbk-line);
-  border-radius: 10px;
-  background: var(--bbk-soft);
-}
-.bbk-manage__info {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.bbk-manage__name {
-  overflow: hidden;
-  color: var(--bbk-text);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.45;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.bbk-manage__meta {
-  margin-top: 2px;
-  color: var(--bbk-muted);
-  font-size: 11.5px;
-  line-height: 1.5;
-  word-break: break-all;
-}
-.bbk-manage__note {
-  margin: 12px 0 0;
-  color: var(--bbk-muted);
-  font-size: 11.5px;
-  line-height: 1.6;
-}
-.bbk-modal__foot--manage {
-  justify-content: space-between;
-}
-.bbk-link {
-  color: var(--bbk-sub);
-  font-size: 12px;
-  line-height: 1.5;
-  text-decoration: none;
-}
-.bbk-link:hover {
-  color: var(--bbk-accent-strong);
-  text-decoration: underline;
-}
-.bbk-link:focus-visible {
-  outline: 2px solid var(--bbk-accent);
-  outline-offset: 2px;
-  border-radius: 3px;
-}
-
 /* 顶部提示 */
 .bbk-toast-stack {
   position: fixed;
@@ -617,15 +429,6 @@ html.bili_dark .bbk-form-error {
   to { opacity: 1; transform: translateY(0); }
 }
 
-@media (max-width: 768px) {
-  .bbk-fab {
-    left: 12px;
-    bottom: 72px;
-    height: 34px;
-    padding: 0 10px 0 9px;
-    font-size: 12px;
-  }
-}
 @media (max-width: 520px) {
   .bbk-overlay {
     padding: 12px;
@@ -642,16 +445,6 @@ html.bili_dark .bbk-form-error {
   .bbk-modal__foot {
     padding: 16px 20px 20px;
   }
-  .bbk-modal__foot--manage {
-    align-items: stretch;
-    flex-direction: column-reverse;
-  }
-  .bbk-modal__foot--manage .bbk-btn {
-    width: 100%;
-  }
-  .bbk-link {
-    text-align: center;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .bbk-overlay,
@@ -660,7 +453,6 @@ html.bili_dark .bbk-form-error {
     animation: none !important;
   }
   .bbk-block-btn,
-  .bbk-fab,
   .bbk-btn,
   .bbk-toast {
     transition: none !important;
@@ -744,103 +536,10 @@ html.bili_dark .bbk-form-error {
     return '';
   }
 
-  function formatTime(ts) {
-    if (!ts) return '';
-    const date = new Date(ts);
-    if (Number.isNaN(date.getTime())) return '';
-    const pad = (value) => String(value).padStart(2, '0');
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
-  }
+  // ==================== 当前页面的拉黑状态 ====================
 
-  // ==================== 本地拉黑记录 ====================
-
-  let blocked = new Map();
-
-  function normalizeBlocked(raw) {
-    if (typeof raw === 'string') {
-      try {
-        raw = JSON.parse(raw);
-      } catch {
-        raw = [];
-      }
-    }
-    const map = new Map();
-    if (!Array.isArray(raw)) return map;
-    for (const item of raw) {
-      if (!item || typeof item !== 'object') continue;
-      const uid = String(item.uid ?? '');
-      if (!/^\d+$/.test(uid)) continue;
-      const name = String(item.name || '').replace(/\s+/g, ' ').trim() || `UID ${uid}`;
-      const ts = Number(item.ts) || 0;
-      const previous = map.get(uid);
-      if (!previous || ts >= previous.ts) {
-        map.set(uid, { uid, name, ts });
-      }
-    }
-    return map;
-  }
-
-  function loadBlocked() {
-    let raw = [];
-    try {
-      if (typeof GM_getValue === 'function') {
-        raw = GM_getValue(STORAGE_KEY, []);
-      } else {
-        raw = localStorage.getItem(STORAGE_KEY);
-      }
-    } catch (error) {
-      console.warn(`[${APP}] 读取本地记录失败`, error);
-    }
-    return normalizeBlocked(raw);
-  }
-
-  function saveBlocked() {
-    const list = [...blocked.values()].sort((a, b) => b.ts - a.ts);
-    try {
-      if (typeof GM_setValue === 'function') {
-        GM_setValue(STORAGE_KEY, list);
-      } else {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-      }
-      return true;
-    } catch (error) {
-      console.warn(`[${APP}] 保存本地记录失败`, error);
-      showToast('本地记录保存失败，刷新后可能需要重新拉黑', 'error', 4000);
-      return false;
-    }
-  }
-
-  function applyExternalBlocked(raw) {
-    blocked = normalizeBlocked(raw);
-    updateBadge();
-    scanNow();
-    if (activeModal && activeModal.type === 'manage' && typeof activeModal.rerender === 'function') {
-      activeModal.rerender();
-    }
-  }
-
-  function setupStorageSync() {
-    try {
-      if (typeof GM_addValueChangeListener === 'function') {
-        GM_addValueChangeListener(STORAGE_KEY, (_name, _oldValue, newValue, remote) => {
-          if (!remote) return;
-          applyExternalBlocked(newValue);
-        });
-      }
-    } catch (error) {
-      console.warn(`[${APP}] 无法监听跨标签页 GM 存储变化`, error);
-    }
-
-    // 没有 GM 存储时使用 localStorage，借助 storage 事件同步其他标签页。
-    window.addEventListener('storage', (event) => {
-      if (event.key !== STORAGE_KEY || event.newValue == null) return;
-      try {
-        applyExternalBlocked(JSON.parse(event.newValue));
-      } catch (error) {
-        console.warn(`[${APP}] 解析跨标签页存储变化失败`, error);
-      }
-    });
-  }
+  // 仅记录当前页面内已拉黑的 UP 主，用于更新按钮状态；刷新页面即重置。
+  const blocked = new Map();
 
   // ==================== 顶部提示 ====================
 
@@ -887,10 +586,8 @@ html.bili_dark .bbk-form-error {
     let closed = false;
 
     const modal = {
-      type: options.type || '',
       overlay,
       modalEl,
-      rerender: options.rerender || null,
       close: null,
     };
 
@@ -1070,7 +767,7 @@ html.bili_dark .bbk-form-error {
   function syncBlockButton(btn, info) {
     const isBlocked = blocked.has(info.uid);
     const label = isBlocked
-      ? `已拉黑 UP 主：${info.name}（点击解除拉黑）`
+      ? `已拉黑 UP 主：${info.name}（如需解除，请前往 B 站黑名单管理）`
       : `拉黑 UP 主：${info.name}`;
     const text = isBlocked ? '已拉黑' : '拉黑';
 
@@ -1078,7 +775,7 @@ html.bili_dark .bbk-form-error {
     if (btn.dataset.bbkName !== info.name) btn.dataset.bbkName = info.name;
     if (btn.title !== label) btn.title = label;
     if (btn.getAttribute('aria-label') !== label) btn.setAttribute('aria-label', label);
-    if (btn.disabled) btn.disabled = false;
+    if (btn.disabled !== isBlocked) btn.disabled = isBlocked;
     if (btn.classList.contains('bbk-block-btn--blocked') !== isBlocked) {
       btn.classList.toggle('bbk-block-btn--blocked', isBlocked);
     }
@@ -1093,14 +790,11 @@ html.bili_dark .bbk-form-error {
     btn.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
+      if (btn.disabled) return;
       const uid = btn.dataset.bbkUid || '';
       const name = btn.dataset.bbkName || `UID ${uid}`;
-      if (!uid) return;
-      if (blocked.has(uid)) {
-        handleUnblockClick(uid, name);
-      } else {
-        handleBlockClick(uid, name);
-      }
+      if (!uid || blocked.has(uid)) return;
+      handleBlockClick(uid, name);
     });
     return btn;
   }
@@ -1168,39 +862,13 @@ html.bili_dark .bbk-form-error {
     }
   }
 
-  // ==================== 拉黑 / 解除拉黑确认弹窗 ====================
-
-  const RELATION_CONFIRM = {
-    block: {
-      act: ACT_BLOCK,
-      title: '拉黑 UP 主',
-      icon: 'slash',
-      leadStart: '确定要拉黑 UP 主 ',
-      description:
-        '拉黑后，对方将无法关注你、给你发消息或评论，你也将看不到对方的投稿。此操作会同步到你的 B 站账号，手机端同样生效。',
-      confirmText: '确认拉黑',
-      busyText: '拉黑中…',
-      failureText: '拉黑失败，请稍后重试',
-    },
-    unblock: {
-      act: ACT_UNBLOCK,
-      title: '解除拉黑 UP 主',
-      icon: 'unlock',
-      leadStart: '确定要解除拉黑 UP 主 ',
-      description:
-        '解除后，对方可以重新关注你、给你发消息或评论，首页也可能再次推荐对方的视频。此操作会同步到你的 B 站账号，手机端同样生效。',
-      confirmText: '确认解除',
-      busyText: '解除中…',
-      failureText: '解除拉黑失败，请稍后重试',
-    },
-  };
+  // ==================== 拉黑确认弹窗 ====================
 
   function handleBlockClick(uid, name) {
     if (!uid || activeModal) return;
 
     if (blocked.has(uid)) {
       scanNow();
-      showToast(`「${name}」已在拉黑名单中`, 'info');
       return;
     }
 
@@ -1209,30 +877,10 @@ html.bili_dark .bbk-form-error {
       return;
     }
 
-    openRelationConfirmModal('block', uid, name);
+    openBlockConfirmModal(uid, name);
   }
 
-  function handleUnblockClick(uid, name) {
-    if (!uid || activeModal) return;
-
-    if (!blocked.has(uid)) {
-      scanNow();
-      handleBlockClick(uid, name);
-      return;
-    }
-
-    if (!getCsrf()) {
-      showToast('请先登录 B 站账号，再解除拉黑', 'error', 3200);
-      return;
-    }
-
-    openRelationConfirmModal('unblock', uid, name);
-  }
-
-  function openRelationConfirmModal(mode, uid, name) {
-    const copy = RELATION_CONFIRM[mode];
-    if (!copy) return null;
-
+  function openBlockConfirmModal(uid, name) {
     const titleId = `${APP}-confirm-title`;
     const descId = `${APP}-confirm-desc`;
 
@@ -1241,7 +889,7 @@ html.bili_dark .bbk-form-error {
     const confirmBtn = h(
       'button',
       { type: 'button', class: 'bbk-btn bbk-btn--accent' },
-      copy.confirmText
+      '确认拉黑'
     );
     const closeBtn = h(
       'button',
@@ -1264,8 +912,8 @@ html.bili_dark .bbk-form-error {
         h(
           'div',
           { class: 'bbk-modal__title-row' },
-          h('span', { class: 'bbk-modal__icon' }, makeIcon(copy.icon)),
-          h('h2', { class: 'bbk-modal__title', id: titleId }, copy.title)
+          h('span', { class: 'bbk-modal__icon' }, makeIcon('slash')),
+          h('h2', { class: 'bbk-modal__title', id: titleId }, '拉黑 UP 主')
         ),
         closeBtn
       ),
@@ -1275,11 +923,15 @@ html.bili_dark .bbk-form-error {
         h(
           'p',
           { class: 'bbk-confirm__lead', id: descId },
-          copy.leadStart,
+          '确定要拉黑 UP 主 ',
           h('strong', {}, `「${name}」`),
           ' 吗？'
         ),
-        h('p', { class: 'bbk-confirm__desc' }, copy.description),
+        h(
+          'p',
+          { class: 'bbk-confirm__desc' },
+          '拉黑后，对方将无法关注你、给你发消息或评论，你也将看不到对方的投稿。此操作会同步到你的 B 站账号，手机端同样生效。'
+        ),
         h(
           'div',
           { class: 'bbk-confirm__meta' },
@@ -1299,6 +951,14 @@ html.bili_dark .bbk-form-error {
       errorBox.hidden = false;
     }
 
+    function resetButtons() {
+      submitting = false;
+      confirmBtn.disabled = false;
+      cancelBtn.disabled = false;
+      closeBtn.disabled = false;
+      confirmBtn.textContent = '确认拉黑';
+    }
+
     closeBtn.addEventListener('click', () => modal && modal.close('close'));
     cancelBtn.addEventListener('click', () => modal && modal.close('cancel'));
 
@@ -1314,36 +974,24 @@ html.bili_dark .bbk-form-error {
       confirmBtn.disabled = true;
       cancelBtn.disabled = true;
       closeBtn.disabled = true;
-      confirmBtn.textContent = copy.busyText;
+      confirmBtn.textContent = '拉黑中…';
       errorBox.hidden = true;
 
       try {
-        const result = await requestRelation(uid, copy.act);
-
-        if (mode === 'block') {
-          blocked.set(uid, { uid, name, ts: Date.now() });
-        } else {
-          blocked.delete(uid);
-        }
-        saveBlocked();
-        updateBadge();
+        const result = await requestRelation(uid, ACT_BLOCK);
+        blocked.set(uid, { uid, name });
         if (modal) modal.close('done');
         scanNow();
-
-        if (mode === 'block') {
-          showToast(
-            result.already
-              ? `「${name}」已在 B 站黑名单中`
-              : `已拉黑「${name}」，刷新首页后生效`,
-            'success',
-            3400
-          );
-        } else {
-          showToast(`已解除拉黑「${name}」`, 'success', 3400);
-        }
+        showToast(
+          result.already
+            ? `「${name}」已在 B 站黑名单中`
+            : `已拉黑「${name}」，刷新首页后生效`,
+          'success',
+          3400
+        );
       } catch (error) {
-        const message = error instanceof ApiError ? error.message : copy.failureText;
-        console.error(`[${APP}] ${copy.title}失败`, error);
+        const message = error instanceof ApiError ? error.message : '拉黑失败，请稍后重试';
+        console.error(`[${APP}] 拉黑失败`, error);
 
         // 用户可能在等待期间按 Esc / 点击遮罩关闭了弹窗。
         if (!confirmBtn.isConnected) {
@@ -1351,212 +999,15 @@ html.bili_dark .bbk-form-error {
           return;
         }
 
-        submitting = false;
-        confirmBtn.disabled = false;
-        cancelBtn.disabled = false;
-        closeBtn.disabled = false;
-        confirmBtn.textContent = copy.confirmText;
+        resetButtons();
         showError(message);
       }
     });
 
     modal = openModal(modalEl, {
-      type: 'confirm',
       initialFocus: () => cancelBtn,
     });
     return modal;
-  }
-
-  // ==================== 拉黑管理弹窗 ====================
-
-  function openManagerModal() {
-    if (activeModal) return;
-
-    const titleId = `${APP}-manage-title`;
-    const countEl = h('span', { class: 'bbk-manage__badge', 'aria-live': 'polite', text: '0' });
-    const listEl = h('div', { class: 'bbk-manage__list' });
-    const closeBtn = h(
-      'button',
-      { type: 'button', class: 'bbk-modal__close', 'aria-label': '关闭' },
-      '×'
-    );
-    const doneBtn = h('button', { type: 'button', class: 'bbk-btn bbk-btn--ghost' }, '关闭');
-
-    const modalEl = h(
-      'div',
-      {
-        class: 'bbk-modal bbk-manage',
-        role: 'dialog',
-        'aria-modal': 'true',
-        'aria-labelledby': titleId,
-      },
-      h(
-        'div',
-        { class: 'bbk-modal__head' },
-        h(
-          'div',
-          { class: 'bbk-modal__title-row' },
-          h('span', { class: 'bbk-modal__icon' }, makeIcon('list')),
-          h('h2', { class: 'bbk-modal__title', id: titleId }, '已拉黑的 UP 主'),
-          countEl
-        ),
-        closeBtn
-      ),
-      h(
-        'div',
-        { class: 'bbk-modal__body bbk-manage__body' },
-        h(
-          'p',
-          { class: 'bbk-manage__tip' },
-          '这里只记录通过本脚本拉黑的 UP 主，名单保存在当前浏览器中。取消拉黑会同步到 B 站账号。'
-        ),
-        listEl,
-        h(
-          'p',
-          { class: 'bbk-manage__note' },
-          '在 App 或其他页面拉黑的账号不会出现在这里，可前往 B 站官方黑名单管理。'
-        )
-      ),
-      h(
-        'div',
-        { class: 'bbk-modal__foot bbk-modal__foot--manage' },
-        h(
-          'a',
-          {
-            class: 'bbk-link',
-            href: OFFICIAL_BLACKLIST,
-            target: '_blank',
-            rel: 'noopener noreferrer',
-          },
-          '打开 B 站官方黑名单 ↗'
-        ),
-        doneBtn
-      )
-    );
-
-    let modal = null;
-
-    function render() {
-      const items = [...blocked.values()].sort((a, b) => b.ts - a.ts);
-      countEl.textContent = String(items.length);
-      listEl.replaceChildren();
-
-      if (items.length === 0) {
-        listEl.append(h('div', { class: 'bbk-manage__empty' }, '还没有通过本脚本拉黑的 UP 主'));
-        return;
-      }
-
-      for (const item of items) {
-        const unblockBtn = h(
-          'button',
-          { type: 'button', class: 'bbk-btn bbk-btn--ghost bbk-btn--sm' },
-          '取消拉黑'
-        );
-        unblockBtn.addEventListener('click', () => unblockFromManager(item, unblockBtn, render));
-
-        listEl.append(
-          h(
-            'div',
-            { class: 'bbk-manage__item' },
-            h(
-              'div',
-              { class: 'bbk-manage__info' },
-              h('div', { class: 'bbk-manage__name', title: item.name }, item.name),
-              h(
-                'div',
-                { class: 'bbk-manage__meta' },
-                `UID ${item.uid}${item.ts ? ` · 拉黑于 ${formatTime(item.ts)}` : ''}`
-              )
-            ),
-            unblockBtn
-          )
-        );
-      }
-    }
-
-    async function unblockFromManager(item, btn, rerender) {
-      if (btn.disabled) return;
-
-      if (!getCsrf()) {
-        showToast('登录状态已失效，请重新登录后再试', 'error', 4000);
-        return;
-      }
-
-      btn.disabled = true;
-      btn.textContent = '处理中…';
-
-      try {
-        await requestRelation(item.uid, ACT_UNBLOCK);
-        blocked.delete(item.uid);
-        saveBlocked();
-        updateBadge();
-        scanNow();
-
-        if (activeModal === modal) rerender();
-        showToast(`已取消拉黑「${item.name}」`, 'success', 3400);
-      } catch (error) {
-        const message = error instanceof ApiError ? error.message : '取消拉黑失败，请稍后重试';
-        console.error(`[${APP}] 取消拉黑失败`, error);
-        showToast(message, 'error', 4000);
-        if (btn.isConnected) {
-          btn.disabled = false;
-          btn.textContent = '取消拉黑';
-        }
-      }
-    }
-
-    closeBtn.addEventListener('click', () => modal && modal.close('close'));
-    doneBtn.addEventListener('click', () => modal && modal.close('close'));
-
-    modal = openModal(modalEl, {
-      type: 'manage',
-      initialFocus: () => closeBtn,
-      rerender: render,
-    });
-    render();
-    return modal;
-  }
-
-  // ==================== 左下角入口 ====================
-
-  let fabEl = null;
-  let fabCountEl = null;
-
-  function updateBadge() {
-    if (!fabCountEl) return;
-    const count = blocked.size;
-    fabCountEl.textContent = String(count);
-    fabCountEl.dataset.zero = count === 0 ? 'true' : 'false';
-    if (fabEl) {
-      fabEl.title = `拉黑管理 · 已记录 ${count} 人`;
-      fabEl.setAttribute('aria-label', `打开拉黑管理，当前记录 ${count} 人`);
-    }
-  }
-
-  function createFab() {
-    if (fabEl) return;
-
-    fabCountEl = h('span', { class: 'bbk-fab__count', text: '0' });
-    fabEl = h(
-      'button',
-      { type: 'button', class: 'bbk-fab' },
-      h('span', { class: 'bbk-fab__icon' }, makeIcon('slash')),
-      h('span', { class: 'bbk-fab__label' }, '拉黑管理'),
-      fabCountEl
-    );
-    fabEl.addEventListener('click', openManagerModal);
-    document.body.appendChild(fabEl);
-    updateBadge();
-  }
-
-  function registerMenu() {
-    try {
-      if (typeof GM_registerMenuCommand === 'function') {
-        GM_registerMenuCommand('拉黑管理（查看 / 取消拉黑）', openManagerModal);
-      }
-    } catch (error) {
-      console.warn(`[${APP}] 注册油猴菜单失败`, error);
-    }
   }
 
   // ==================== 页面监听与启动 ====================
@@ -1592,10 +1043,6 @@ html.bili_dark .bbk-form-error {
     if (!document.body) return;
 
     injectStyles();
-    blocked = loadBlocked();
-    createFab();
-    registerMenu();
-    setupStorageSync();
     setupObserver();
 
     scanNow();
